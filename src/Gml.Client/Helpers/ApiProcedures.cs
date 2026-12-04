@@ -366,6 +366,14 @@ public class ApiProcedures
         return string.Empty;
     }
 
+    private static void AddLocalAddresses(HttpRequestMessage request)
+    {
+        var addresses = LocalNetwork.GetLocalAddresses();
+
+        if (addresses.Length > 0)
+            request.Headers.TryAddWithoutValidation("X-Local-IP", addresses);
+    }
+
     public async Task<(ILauncherUser User, string Message, IEnumerable<string> Details)> Auth(string accessToken, string? hwid = null)
     {
 #if DEBUG
@@ -387,6 +395,8 @@ public class ApiProcedures
         // The backend records sign-ins by token in the player history
         if (!string.IsNullOrWhiteSpace(hwid))
             request.Headers.TryAddWithoutValidation("X-HWID", hwid);
+
+        AddLocalAddresses(request);
 
         var response = await _httpClient.SendAsync(request).ConfigureAwait(false);
         authUser.IsAuth = response.IsSuccessStatusCode;
@@ -441,9 +451,14 @@ public class ApiProcedures
         };
 
         var data = new StringContent(model, Encoding.UTF8, "application/json");
-        _httpClient.DefaultRequestHeaders.Add("X-HWID", hwid);
-        var response = await _httpClient.PostAsync("/api/v1/integrations/auth/signin", data).ConfigureAwait(false);
-        _httpClient.DefaultRequestHeaders.Remove("X-HWID");
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/integrations/auth/signin")
+        {
+            Content = data
+        };
+        request.Headers.TryAddWithoutValidation("X-HWID", hwid);
+        AddLocalAddresses(request);
+
+        var response = await _httpClient.SendAsync(request).ConfigureAwait(false);
         authUser.IsAuth = response.IsSuccessStatusCode;
 
         var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
