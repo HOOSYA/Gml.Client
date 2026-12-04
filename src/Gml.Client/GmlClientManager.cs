@@ -316,9 +316,9 @@ public class GmlClientManager : IGmlClientManager
         return _apiProcedures.GetTexturesByName(userName);
     }
 
-    public async Task<(ILauncherUser User, string Message, IEnumerable<string> Details)> Auth(string accessToken)
+    public async Task<(ILauncherUser User, string Message, IEnumerable<string> Details)> Auth(string accessToken, string? hwid = null)
     {
-        var user = await _apiProcedures.Auth(accessToken);
+        var user = await _apiProcedures.Auth(accessToken, hwid);
 
         if (user.User?.IsAuth != true)
             return user;

@@ -366,7 +366,7 @@ public class ApiProcedures
         return string.Empty;
     }
 
-    public async Task<(ILauncherUser User, string Message, IEnumerable<string> Details)> Auth(string accessToken)
+    public async Task<(ILauncherUser User, string Message, IEnumerable<string> Details)> Auth(string accessToken, string? hwid = null)
     {
 #if DEBUG
         Debug.WriteLine("Calling Auth(string accessToken)");
@@ -379,8 +379,16 @@ public class ApiProcedures
         var authUser = new AuthLauncherUser();
 
         var data = new StringContent(model, Encoding.UTF8, "application/json");
-        var response = await _httpClient.PostAsync("/api/v1/integrations/auth/checkToken", data).ConfigureAwait(false);
-        _httpClient.DefaultRequestHeaders.Remove("X-HWID");
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/integrations/auth/checkToken")
+        {
+            Content = data
+        };
+
+        // The backend records sign-ins by token in the player history
+        if (!string.IsNullOrWhiteSpace(hwid))
+            request.Headers.TryAddWithoutValidation("X-HWID", hwid);
+
+        var response = await _httpClient.SendAsync(request).ConfigureAwait(false);
         authUser.IsAuth = response.IsSuccessStatusCode;
 
         var content = await response.Content.ReadAsStringAsync().ConfigureAwait(false);

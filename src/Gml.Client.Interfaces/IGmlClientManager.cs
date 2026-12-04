@@ -32,7 +32,7 @@ public interface IGmlClientManager : IDisposable
     public Task<Process> GetProcess(ProfileReadInfoDto profileDto, OsType osType, bool isOffline = false);
     Task DownloadNotInstalledFiles(ProfileReadInfoDto profileInfo, CancellationToken cancellationToken);
     Task<(ILauncherUser User, string Message, IEnumerable<string> Details)> Auth(string login, string password, string hwid);
-    Task<(ILauncherUser User, string Message, IEnumerable<string> Details)> Auth(string accessToken);
+    Task<(ILauncherUser User, string Message, IEnumerable<string> Details)> Auth(string accessToken, string? hwid = null);
     Task<(ILauncherUser User, string Message, IEnumerable<string> Details)> AuthWith2Fa(string login, string password, string hwid, string twoFactorCode);
 
     Task ClearFiles(ProfileReadInfoDto profile);
