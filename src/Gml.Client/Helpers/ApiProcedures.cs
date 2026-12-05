@@ -307,7 +307,8 @@ public class ApiProcedures
 #if DEBUG
         Debug.WriteLine("Calling InitializeFileWatchers()");
 #endif
-        if (_fileWatchers.TryGetValue(profile.ProfileName, out var watchers))
+        // by folder: two accounts have the same profile in different folders
+        if (_fileWatchers.TryGetValue(profilePath, out var watchers))
         {
             foreach (var fileWatcher in watchers)
             {
@@ -324,7 +325,7 @@ public class ApiProcedures
             modsWatcher.FileAdded += (sender, args) => FileAdded?.Invoke(sender, args);
             // assetsWatcher.FileAdded += (sender, filePath) => FileAdded?.Invoke(sender, filePath);
 
-            _fileWatchers[profile.ProfileName] =
+            _fileWatchers[profilePath] =
             [
                 modsWatcher
                 // assetsWatcher
