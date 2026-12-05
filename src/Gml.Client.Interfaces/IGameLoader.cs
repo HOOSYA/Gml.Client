@@ -9,6 +9,7 @@ public interface IGameLoader
 {
     IGmlClientManager Manager { get; set; }
     IObservable<Process> GameLaunched { get; }
-    Task StartGameAsync(ResponseMessage<ProfileReadInfoDto?>? profileInfo, bool isOnline);
+    Task StartGameAsync(ResponseMessage<ProfileReadInfoDto?>? profileInfo, bool isOnline,
+        CancellationToken cancellationToken = default);
     void ForceStop();
 }

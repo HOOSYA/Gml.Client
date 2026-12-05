@@ -20,7 +20,8 @@ public class GameLoader : IGameLoader
     private Process? _process;
     public IObservable<Process> GameLaunched => _gameLaunched.AsObservable();
 
-    public Task StartGameAsync(ResponseMessage<ProfileReadInfoDto?>? profileInfo, bool isOnline)
+    public Task StartGameAsync(ResponseMessage<ProfileReadInfoDto?>? profileInfo, bool isOnline,
+        CancellationToken cancellationToken = default)
     {
         if (profileInfo?.Data is null)
         {
@@ -29,7 +30,7 @@ public class GameLoader : IGameLoader
 
         var osType = GetOsType();
 
-        return InitializeAsync(profileInfo.Data!, osType, isOnline, CancellationToken.None);
+        return InitializeAsync(profileInfo.Data!, osType, isOnline, cancellationToken);
     }
 
     public void ForceStop()
@@ -63,6 +64,8 @@ public class GameLoader : IGameLoader
         if (isOnline)
         {
             await Manager.DownloadNotInstalledFiles(profile, cancellationToken);
+            // the downloader swallows errors of single files, cancellation included
+            cancellationToken.ThrowIfCancellationRequested();
         }
 
         _process = await Manager.GetProcess(profile, osType, !isOnline);
@@ -94,6 +97,8 @@ public class GameLoader : IGameLoader
         //     true);
         //
         // return process;
+        // the last moment to cancel: a started game is never stopped by the token
+        cancellationToken.ThrowIfCancellationRequested();
         _process.Start();
 
         _process.BeginOutputReadLine();
@@ -101,7 +106,7 @@ public class GameLoader : IGameLoader
         _gameLaunched.OnNext(_process);
 
 #if NET8_0
-        await _process.WaitForExitAsync(cancellationToken);
+        await _process.WaitForExitAsync(CancellationToken.None);
 #endif
         _process.WaitForExit();
     }
