@@ -21,27 +21,21 @@ public class WhiteListFolderDecorator : IFileUpdateHandler
     {
         var result = await _handler.ValidateFilesAsync(profileInfo, rootDirectory);
 
-        result.FilesToDelete = result.FilesToDelete.Where(file =>
-            !profileInfo.WhiteListFolders.Any(folder =>
-                SystemIoProcedures.NormalizePath(file.Directory).StartsWith(
-                    SystemIoProcedures.NormalizePath(Path.Combine(folder.Path)),
-                    StringComparison.OrdinalIgnoreCase))
-
-            );
+        result.FilesToDelete = result.FilesToDelete.Where(file => !ExistsInWhiteList(profileInfo, file));
 
         result.FilesToUpdate = result.FilesToUpdate.Where(file =>
         {
             var fullPath = Path.Combine(rootDirectory, SystemIoProcedures.NormalizePath(file.Directory));
 
-            return FileNotExists(fullPath) || NotExistsInWhiteList(profileInfo, file);
+            return FileNotExists(fullPath) || !ExistsInWhiteList(profileInfo, file);
         });
 
         return result;
     }
 
-    private static bool NotExistsInWhiteList(ProfileReadInfoDto profileInfo, ProfileFileReadDto file)
+    private static bool ExistsInWhiteList(ProfileReadInfoDto profileInfo, ProfileFileReadDto file)
     {
-        return !profileInfo.WhiteListFolders.Any(folder =>
+        return profileInfo.WhiteListFolders.Any(folder =>
             SystemIoProcedures.NormalizePath(file.Directory).StartsWith(
                 SystemIoProcedures.NormalizePath(Path.Combine(profileInfo.ReleativePath, folder.Path)),
                 StringComparison.OrdinalIgnoreCase));
